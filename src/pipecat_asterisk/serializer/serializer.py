@@ -178,7 +178,8 @@ class AsteriskFrameSerializer(FrameSerializer):
             else:
                 sample_rate = 8
 
-            self._asterisk_sample_rate = sample_rate * 1000
+            # Asterisk's slin44 carries 882 samples per 20 ms packet.
+            self._asterisk_sample_rate = 44100 if sample_rate == 44 else sample_rate * 1000
 
         logger.info(f"Received MEDIA_START event from Asterisk: {message}")
 

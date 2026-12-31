@@ -86,9 +86,10 @@ async def run_bot(websocket_client):
 
     worker = PipelineWorker(
         pipeline,
+        enable_rtvi=False,
         params=PipelineParams(
-            audio_out_sample_rate=48000,
-            audio_in_sample_rate=48000,
+            audio_in_sample_rate=16000,  # Silero VAD
+            audio_out_sample_rate=24000,  # Gemini Live PCM
         )
     )
 
@@ -120,7 +121,7 @@ async def websocket_endpoint(websocket: WebSocket):
 
 
 async def main():
-    config = uvicorn.Config(app, host="127.0.0.1", port=7860)
+    config = uvicorn.Config(app, host=os.getenv("PIPECAT_HOST", "127.0.0.1"), port=7860)
     server = uvicorn.Server(config)
     await server.serve()
 

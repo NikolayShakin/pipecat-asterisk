@@ -1,6 +1,6 @@
 [project]
 name = "pipecat-asterisk"
-version = "0.1.4"
+version = "0.1.5"
 description = "This package provides a WebSocket transport for integrating Pipecat applications with Asterisk websocket channel, enabling real-time audio streaming and signalling interaction between Asterisk and Pipecat applications."
 readme = "README.md"
 authors = [
@@ -9,11 +9,12 @@ authors = [
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.136.1",
-    "pipecat-ai>=1.1.0",
+    "pipecat-ai>=1.1.0,<1.19",
     "websockets>=15.0.1",
 ]
 
-license = {text = "BSD-2-Clause"}
+license = "BSD-2-Clause"
+license-files = ["LICENSE"]
 
 classifiers = [
     "License :: OSI Approved :: BSD License",
@@ -31,9 +32,11 @@ build-backend = "uv_build"
 [dependency-groups]
 dev = [
     "dotenv>=0.9.9",
-    "pipecat-ai[google,silero]>=1.1.0",
+    "numpy>=2.5.3",
+    "pipecat-ai[google,silero]>=1.1.0,<1.19",
     "pytest>=8.0",
     "pytest-asyncio>=0.24",
+    "scipy>=1.18.1",
     "uvicorn>=0.46.0",
 ]
 

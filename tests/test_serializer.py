@@ -61,6 +61,18 @@ async def test_serialize_audio_no_resampling():
     result = await serializer.serialize(frame)
     assert result == audio
 
+
+async def test_slin44_uses_44100_hz():
+    serializer = AsteriskFrameSerializer()
+    await serializer.setup(StartFrame(audio_in_sample_rate=44100, audio_out_sample_rate=44100))
+    await serializer.deserialize("MEDIA_START format:slin44 optimal_frame_size:1764 ptime:20")
+
+    audio = b"\x00\x01" * 882
+    frame = await serializer.deserialize(audio)
+    assert frame.sample_rate == 44100
+    assert frame.audio == audio
+
+
 # TODO: Add tests for resampled audio, especially verify that start and end of the audio are properly resampled
 # and don't have artifacts of missing data.
 
