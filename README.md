@@ -112,11 +112,12 @@ negotiates its own codec with Asterisk.
 ### Talk to Gemini
 
 Stop the playback server first. Set `GOOGLE_API_KEY` in the environment
-or in `examples/pipecat_asterisk/.env`, then start the bot and dial **24**.
-The pipeline uses 16 kHz input for Silero VAD and 24 kHz output for Gemini Live.
+or in `examples/pipecat_asterisk/.env`, then start the bot and dial **48**.
+The pipeline uses 48 kHz input and output to match Asterisk's `slin48`.
+Gemini Live handles voice activity detection.
 
 ```bash
-uv run --no-project --python 3.14.11 --with-editable . --with 'pipecat-ai[google,silero]==1.18.0' --with uvicorn examples/pipecat_asterisk/ws_server.py
+uv run --no-project --python 3.14.11 --with-editable . --with 'pipecat-ai[google]==1.18.0' --with uvicorn examples/pipecat_asterisk/ws_server.py
 ```
 
 When finished, stop Python with Ctrl+C and remove the example container.

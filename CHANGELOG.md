@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Unreleased]
+
 ## [0.1.0] - 2026-05-04
 ### Added
 - Initial release
@@ -45,3 +46,10 @@
 - Use `shakinnn/asterisk` in the examples, defaulting to 24.0.0 with local SIP and RTP ports.
 ### Added
 - Byte-for-byte `Echo()` tests on Asterisk 20 through 24 and resampling tests that account for filter delay.
+
+## [0.1.6] - 2026-12-31
+### Changed
+- Restore the 65,500-byte WebSocket message limit. The 12 KiB cap in 0.1.5 worked around [Asterisk issue #2457](https://github.com/asterisk/asterisk/issues/2457).
+- Use 48 kHz input and output in the Gemini example and let Gemini Live detect speech. Dial **48** to match Asterisk's `slin48` channel.
+### Fixed
+- Build source distributions in PAX format with `uv_build` 0.14 to resolve PyPI's GNU tar header warning.

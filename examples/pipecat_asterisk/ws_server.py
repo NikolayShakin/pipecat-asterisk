@@ -14,14 +14,10 @@ from loguru import logger
 
 from pipecat.pipeline.worker import PipelineParams, PipelineWorker
 from pipecat.workers.runner import WorkerRunner
-from pipecat.audio.vad.silero import SileroVADAnalyzer
 from pipecat.frames.frames import LLMRunFrame
 from pipecat.pipeline.pipeline import Pipeline
 from pipecat.processors.aggregators.llm_context import LLMContext
-from pipecat.processors.aggregators.llm_response_universal import (
-    LLMContextAggregatorPair,
-    LLMUserAggregatorParams,
-)
+from pipecat.processors.aggregators.llm_response_universal import LLMContextAggregatorPair
 
 from pipecat.services.google.gemini_live.llm import GeminiLiveLLMService
 
@@ -67,12 +63,7 @@ async def run_bot(websocket_client):
             }
         ],
     )
-    user_aggregator, assistant_aggregator = LLMContextAggregatorPair(
-        context,
-        user_params=LLMUserAggregatorParams(
-            vad_analyzer=SileroVADAnalyzer(),
-        ),
-    )
+    user_aggregator, assistant_aggregator = LLMContextAggregatorPair(context)
 
     pipeline = Pipeline(
         [
@@ -88,8 +79,8 @@ async def run_bot(websocket_client):
         pipeline,
         enable_rtvi=False,
         params=PipelineParams(
-            audio_in_sample_rate=16000,  # Silero VAD
-            audio_out_sample_rate=24000,  # Gemini Live PCM
+            audio_out_sample_rate=48000,
+            audio_in_sample_rate=48000,
         )
     )
 
