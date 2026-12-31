@@ -1,10 +1,20 @@
 ---
 services:
   asterisk:
-    image: andrius/asterisk:latest
+    image: shakinnn/asterisk:${ASTERISK_VERSION:-24.0.0@sha256:70d3b29bcb6a665f92137e746e2b0a1bfe6aae8a4217572f690a6edd185a6990}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports:
-      - "5060:5060/udp"
-      - "10000-10050:10000-10050/udp"
+      - "127.0.0.1:5060:5060/udp"
+      - "127.0.0.1:10000-10050:10000-10050/udp"
     volumes:
-      - ./etc:/etc/asterisk
+      - ./etc:/etc/asterisk:ro
+    healthcheck:
+      test: >-
+        asterisk -rx 'core show channeltypes' | grep -q '^WebSocket' &&
+        asterisk -rx 'pjsip show endpoints' | grep -q 'Endpoint: *1/'
+      interval: 10s
+      timeout: 3s
+      start_period: 5s
+      retries: 3
     restart: unless-stopped

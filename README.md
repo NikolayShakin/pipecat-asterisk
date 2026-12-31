@@ -1,6 +1,6 @@
 # pipecat-asterisk
 
-A [Pipecat](https://github.com/pipecat-ai/pipecat) community integration for [Asterisk](https://github.com/asterisk/asterisk).
+[Pipecat](https://github.com/pipecat-ai/pipecat) community integration for [Asterisk](https://github.com/asterisk/asterisk).
 [PyPI package](https://pypi.org/project/pipecat-asterisk/)
 This repository provides a transport and frame serializer to connect your Asterisk with Pipecat pipelines.
 
@@ -68,54 +68,99 @@ async def websocket_endpoint(websocket: WebSocket):
     ...
 ```
 
-## Running the Example
+## Running the examples
 
-An example Gemini-based voice bot is provided in `examples/pipecat_asterisk/`.
+Run these commands from the repository root with Docker Compose and uv.
+Both examples use the same Asterisk dialplan and WebSocket port, so run
+one Python server at a time.
 
-### 1. Configure Asterisk
-The `examples/pipecat_asterisk/` directory includes a `docker-compose.yml` and Asterisk configuration files in `etc/` to easily spin up a local Asterisk testing environment. After the Docker container is running you can connect any sip client to `localhost:5060` with the credentials specified in `etc/asterisk/pjsip.conf` (user: `1`, password: `1`). There are a few extensions configured in `etc/asterisk/extensions.conf` that you can use to test the bot, every extension represents a respective sampling rate.
-
-```
-exten = 8,1,Dial(WebSocket/pipecat/c(slin))
-exten = 12,1,Dial(WebSocket/pipecat/c(slin12))
-exten = 16,1,Dial(WebSocket/pipecat/c(slin16))
-exten = 24,1,Dial(WebSocket/pipecat/c(slin24))
-...
-```
-
-To run the Asterisk server with the provided configuration:
+### Start Asterisk
 
 ```bash
-cd examples/pipecat_asterisk
-docker-compose up -d
+docker compose -f examples/pipecat_asterisk/docker-compose.yml up -d --wait
 ```
 
-### 2. Set API Keys
-The example uses Google's Gemini for conversational AI. Create a `.env` file or export your key directly:
+The default is `shakinnn/asterisk:24.0.0`, pinned to the same image digest
+as the Echo tests. To try another release, set `ASTERISK_VERSION` to
+`20.22.0`, `21.12.3`, `22.12.0` or `23.6.0` when starting Compose.
 
 ```bash
-export GOOGLE_API_KEY="your-google-api-key"
+ASTERISK_VERSION=22.12.0 docker compose -f examples/pipecat_asterisk/docker-compose.yml up -d --wait
 ```
 
-### 3. Run the application
-Run the WebSocket server:
+Register a local SIP phone with **127.0.0.1:5060** over UDP using username
+`1` and password `1`. The example publishes SIP and RTP (UDP 10000–10050)
+on the loopback interface only. Keep these demo credentials local.
+
+Asterisk connects to `ws://host.docker.internal:7860/ws`. The Python servers
+listen on `127.0.0.1` by default on Docker Desktop. On native Linux, set
+`PIPECAT_HOST` to the Docker host gateway address reachable from the container
+before starting Python.
+
+### Play the bundled sample
+
 ```bash
-uv sync
-uv run examples/pipecat_asterisk/ws_server.py
+uv run --no-project --python 3.14.11 --with-editable . --with pipecat-ai==1.18.0 --with uvicorn examples/pipecat_asterisk/long_media_test.py
 ```
 
-In case you want to estimate audio quality with respect to different sampling rates, you can run:
+Dial **24** to hear the 24 kHz mono PCM file without an API key. The
+[dialplan](examples/pipecat_asterisk/etc/extensions.conf) also supports
+`8`, `12`, `16`, `32`, `44`, `48`, `96` and `192`. Each extension selects
+the WebSocket sample rate in kHz (`44` means 44.1 kHz). The SIP phone
+negotiates its own codec with Asterisk.
+
+### Talk to Gemini
+
+Stop the playback server first. Set `GOOGLE_API_KEY` in the environment
+or in `examples/pipecat_asterisk/.env`, then start the bot and dial **24**.
+The pipeline uses 16 kHz input for Silero VAD and 24 kHz output for Gemini Live.
+
 ```bash
-cd examples/pipecat_asterisk
-uv run long_media_test.py
+uv run --no-project --python 3.14.11 --with-editable . --with 'pipecat-ai[google,silero]==1.18.0' --with uvicorn examples/pipecat_asterisk/ws_server.py
 ```
-The script emulates generating audio chunks from TTS service, without need to pay for a real TTS service.
-The directory contains some audio samples with different sampling rates, but your can use your own files. Save them as raw audio in `slin` (16-bit PCM, mono) format.
+
+When finished, stop Python with Ctrl+C and remove the example container.
+
+```bash
+docker compose -f examples/pipecat_asterisk/docker-compose.yml down
+```
+
+## Asterisk Echo integration tests
+
+Run the following command from the repository root with Docker Compose 2.23.1 or newer.
+
+```bash
+./tests/integration/run.sh
+```
+
+The suite builds the current package with **Python 3.14.11** and **Pipecat 1.18.0**.
+It runs real `Echo()` calls against the `shakinnn/asterisk` images for 20.22.0,
+21.12.3, 22.12.0, 23.6.0 and 24.0.0 on a private network. It needs no SIP
+account, API key, or host port. The script removes its containers, network,
+call volumes and test image on exit. Regular `pytest` runs skip these cases.
+
+Each call checks that Asterisk enabled media buffering and compares 800 ms of
+returned mono PCM byte for byte. The pipeline and channel rates match in every
+case so resampling cannot change the expected bytes.
+
+| Asterisk codec | Input to the output transport |
+| --- | --- |
+| `slin` (8 kHz) | 20 ms chunks with plain-text control messages |
+| `slin16` (16 kHz) | 7 ms chunks crossing packet boundaries |
+| `slin24` (24 kHz) | 80 ms chunks with 200 ms of silence inside the signal |
+| `slin44` (44.1 kHz) | 20 ms chunks of 882 samples each |
+| `slin48` (48 kHz) | One 76,800-byte burst exceeding a single WebSocket message |
+| `slin192` (192 kHz) | One 307,200-byte burst at the highest dialplan rate |
+
+The higher rates use JSON control messages where supported. Asterisk 21 uses
+plain text throughout and emits extra silence while idle. Only whole silent
+frames outside the test signal are allowed on that version.
 
 ## Compatibility
 
-- Tested with **Pipecat v1.8.1**
+- Tested with **Pipecat v1.18.0** on **Python 3.14.11**.
 - Requires **Python 3.12+**
+- The package requires `pipecat-ai>=1.1.0,<1.19`. Pipecat 1.19.0 changed the serializer return types and breaks outgoing audio in this transport.
 
 ## Internal Architecture
 

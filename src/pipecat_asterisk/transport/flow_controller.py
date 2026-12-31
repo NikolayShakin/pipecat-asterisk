@@ -40,9 +40,10 @@ class FlowController:
     # to quickly fill the remote buffer and avoid buffer under-utilization.
     MIN_BATCH = 50
 
-    # Based on Asterisk documentation.The maximum websocket message size the underlying websocket code can handle is 65500 bytes.
-    # We need to ensure we don't exceed this limit when sending audio chunks.
-    MAX_WS_SEND = 65500
+    # Asterisk can close the socket after repeated short reads of a large
+    # message. Keep bursts small across Docker's host gateway while still
+    # allowing more than one 20 ms slin192 packet (7,680 bytes) per tick.
+    MAX_WS_SEND = 12 * 1024
 
     def __init__(
         self, ptime: int, psize: int, websocket_client: FastAPIWebsocketClient

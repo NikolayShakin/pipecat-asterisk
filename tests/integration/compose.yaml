@@ -1,0 +1,73 @@
+x-asterisk: &asterisk
+  command: ["asterisk", "-fn"]
+  configs:
+    - source: modules
+      target: /etc/asterisk/modules.conf
+    - source: websocket_client
+      target: /etc/asterisk/websocket_client.conf
+    - source: chan_websocket
+      target: /etc/asterisk/chan_websocket.conf
+  healthcheck:
+    test: ["CMD-SHELL", "asterisk -rx 'core waitfullybooted' && test -d /var/spool/asterisk/outgoing"]
+    interval: 1s
+    timeout: 3s
+    retries: 20
+
+services:
+  ast20:
+    <<: *asterisk
+    image: shakinnn/asterisk:20.22.0@sha256:a4232cbdeabb46c3a9cdfc8785273309cc675edf5bda56b660ccc081d77d28ee
+    volumes: ["spool20:/var/spool/asterisk"]
+  ast21:
+    <<: *asterisk
+    image: shakinnn/asterisk:21.12.3@sha256:43e1cd55b64ae903784110a9f1d4bd087e7337e46d5bf4d97c630dfd0d1a2c2b
+    volumes: ["spool21:/var/spool/asterisk"]
+  ast22:
+    <<: *asterisk
+    image: shakinnn/asterisk:22.12.0@sha256:156a9d732c515646a0df77911a96439b03c70f39887dfafb99f8329b6e937168
+    volumes: ["spool22:/var/spool/asterisk"]
+  ast23:
+    <<: *asterisk
+    image: shakinnn/asterisk:23.6.0@sha256:91e07e84e341155ab9eb30fdd075646e61086672099195da5047d3cf07243058
+    volumes: ["spool23:/var/spool/asterisk"]
+  ast24:
+    <<: *asterisk
+    image: shakinnn/asterisk:24.0.0@sha256:70d3b29bcb6a665f92137e746e2b0a1bfe6aae8a4217572f690a6edd185a6990
+    volumes: ["spool24:/var/spool/asterisk"]
+  tests:
+    build:
+      context: ../..
+      dockerfile: tests/integration/Dockerfile
+    depends_on:
+      ast20: {condition: service_healthy}
+      ast21: {condition: service_healthy}
+      ast22: {condition: service_healthy}
+      ast23: {condition: service_healthy}
+      ast24: {condition: service_healthy}
+    environment:
+      ASTERISK_ECHO_TESTS: "1"
+    volumes:
+      - spool20:/calls/20
+      - spool21:/calls/21
+      - spool22:/calls/22
+      - spool23:/calls/23
+      - spool24:/calls/24
+
+configs:
+  modules:
+    file: ./modules.conf
+  websocket_client:
+    file: ./websocket_client.conf
+  chan_websocket:
+    content: "; Use the per-call control format."
+
+networks:
+  default:
+    internal: true
+
+volumes:
+  spool20:
+  spool21:
+  spool22:
+  spool23:
+  spool24:

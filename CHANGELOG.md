@@ -33,3 +33,15 @@
 - Remote buffer monitor for debugging the state of the remote audio buffer.
 ### Fixed
 - Fixed issue early triggering of bot-stopped-speaking event.
+
+## [0.1.5] - 2026-12-31
+### Fixed
+- Treat Asterisk `slin44` as 44,100 Hz to preserve playback timing.
+- Limit outgoing WebSocket messages to 12 KiB to reduce disconnects during high-rate playback.
+- Restart media buffering after an interruption and stop the flow controller when a pipeline ends.
+- Use 16 kHz input for Silero VAD and 24 kHz output for Gemini Live in the example bot.
+### Changed
+- Require Pipecat below 1.19 because the new serializer return types break outgoing audio.
+- Use `shakinnn/asterisk` in the examples, defaulting to 24.0.0 with local SIP and RTP ports.
+### Added
+- Byte-for-byte `Echo()` tests on Asterisk 20 through 24 and resampling tests that account for filter delay.
