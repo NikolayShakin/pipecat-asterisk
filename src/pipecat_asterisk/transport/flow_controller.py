@@ -40,10 +40,8 @@ class FlowController:
     # to quickly fill the remote buffer and avoid buffer under-utilization.
     MIN_BATCH = 50
 
-    # Asterisk can close the socket after repeated short reads of a large
-    # message. Keep bursts small across Docker's host gateway while still
-    # allowing more than one 20 ms slin192 packet (7,680 bytes) per tick.
-    MAX_WS_SEND = 12 * 1024
+    # Maximum WebSocket message size supported by Asterisk.
+    MAX_WS_SEND = 65500
 
     def __init__(
         self, ptime: int, psize: int, websocket_client: FastAPIWebsocketClient

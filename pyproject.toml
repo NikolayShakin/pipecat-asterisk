@@ -1,6 +1,6 @@
 [project]
 name = "pipecat-asterisk"
-version = "0.1.5"
+version = "0.1.6"
 description = "This package provides a WebSocket transport for integrating Pipecat applications with Asterisk websocket channel, enabling real-time audio streaming and signalling interaction between Asterisk and Pipecat applications."
 readme = "README.md"
 authors = [
@@ -26,7 +26,7 @@ Homepage = "https://github.com/NikolayShakin/pipecat-asterisk"
 Repository = "https://github.com/NikolayShakin/pipecat-asterisk"
 
 [build-system]
-requires = ["uv_build>=0.10.0,<0.11.0"]
+requires = ["uv_build>=0.14.0,<0.15.0"]
 build-backend = "uv_build"
 
 [dependency-groups]

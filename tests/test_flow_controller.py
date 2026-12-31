@@ -130,6 +130,22 @@ async def test_pop_bytes_returns_empty_when_empty():
         await fc.close()
 
 
+@pytest.mark.asyncio
+async def test_send_chunks_uses_full_asterisk_message_size():
+    """Send a full 65,500-byte message and preserve the next PCM sample."""
+    fc = _make_controller()
+    try:
+        full = b"\x01\x02" * 32750
+        tail = b"\x03\x04"
+        fc(full + tail)
+        await fc.send_chunks()
+        await fc.send_chunks()
+        sent = [call.args[0] for call in fc._websocket_client.send.await_args_list]
+        assert sent == [full, tail]
+    finally:
+        await fc.close()
+
+
 # ---------------------------------------------------------------------------
 # drop_buffer
 # ---------------------------------------------------------------------------
